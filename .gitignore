@@ -1,0 +1,11 @@
+# 构建产物 / 安装包不入库
+*.apk
+*.aab
+*.so
+*.dex
+*.keystore
+*.jks
+*.p12
+*.parts/
+build/
+out/
