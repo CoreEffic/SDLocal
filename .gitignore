@@ -1,0 +1,11 @@
+# 只发产物，不发源码
+*.apk
+*.aab
+*.so
+*.dex
+*.keystore
+*.jks
+*.p12
+*.parts/
+build/
+out/
