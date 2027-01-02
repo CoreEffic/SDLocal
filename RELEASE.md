@@ -1,20 +1,18 @@
-## SDLocal 0.6.2
+## SDLocal 0.6.3
 
-下载弹窗修好 + 离线量化（模型提前量化成 gguf，加载时不用现场量化）。
+修「模型角色判错」：QNN 交付里的 reader gguf 和作者自定义的 .bin 不再被当成底模。
 
-### 新增 / 改动
-- **下载详情弹窗重做布局**：标题 + 说明 + 可滚动勾选列表 + **底部固定按钮栏**（`下载选中` / `找同家族底模` / `关闭`），弹窗定 92% 屏宽 × 80% 屏高。修 0.6.0 的 bug：仓库里权重文件多时（比如 krea-2-turbo-mflux-q8 有 8 个），弹窗被内容撑满整屏，底部的「下载选中」被挤出屏幕，看不到也点不到
-- **离线量化**：模型库里点底模 → 「量化为 q4_K」，读原 safetensors 另存一份 `<名字>.q4_K.gguf`（先出确认框：输出名 / 预估体积 / 空间预检；完成后提示耗时与大小，失败自动删半成品）
-- **生成时优先用 gguf**：同目录有 q4_K gguf 就自动换成它，自动装配摘要里注明「用 q4_K 量化版」；`ctxExtraFor` 遇到 gguf 就不再传 `wtype=q4_K`（不再每次加载现场量化）
-- 已经是 GGUF / LoRA / VAE / 文本编码器的文件不会被重复量化，模型库里直接写明原因
-- **引擎侧（Rust）**：新增 `convert` / `str_to_sd_type` FFI 和 `Native.sdQuantize`（带日志回传，和出图互斥），把 `loras=路径@倍率` 一并接进 sd.cpp 的版本也在这两个包里
-- 自检入口新增：`am start -n dev.sdlocal/.MainActivity --ez selftest true --es mode quant --es path <权重>`
+### 修复
+- **GGUF 头探针**（只读文件头，不读 4 GB 权重本体）：读 `general.architecture` 和前 24 个张量名 —— `qwen35` / `llama` / `gemma` 这类 LLM/Reader 权重归为「文本编码器」；带 `double_blocks` / `single_blocks` / `transformer_blocks` / `input_blocks` 等扩散张量特征的（或 `qwen_image` / `flux` / `sd*` 架构）才当底模。生成页「选择模型」不再列出文本编码器
+- **`.bin` 不再算底模**：下载详情里标「非 sd.cpp 权重（作者自定义 / QNN 分片数据），本 App 生成用不到，建议不勾」；默认主文件选择（`pickPrimary`）也会跳过它们
+- **下载详情弹窗**：HF 仓库会顺手查 `gguf.architecture`，是 LLM 系就在顶部挂提示（sd.cpp 不能拿它当底模出图）并不默认勾选该 gguf（之前默认勾最大的权重，误下了 4.47 GB 的 QNN reader gguf，生成时报「引擎认不出这个模型家族」）
+- 构建脚本路径统一成 `/sdcard`（适配当前 proot 环境）
 
 ### 已知未完成
-- 离线量化的正向路径（fp16/bf16 底模 → 转成功 → 用 gguf 出图）还没实测：测试机上目前只有一个 INT8 的 Qwen-Image 底模（i8 张量没法反量化，convert 会直接报错返回）和一个 Krea-2 LoRA
+- 离线量化的正向路径（fp16/bf16 底模 → q4_K gguf → 出图）还没实测
 - 多生态（Qwen-Image / Krea-2）真机出图仍在等配套的文本编码器 + VAE
-- 骁龙 NPU 流水线仍不支持图生图
+- 骁龙 NPU 流水线不支持图生图
 
-**校验**：`dev.sdlocal`，versionCode 24，versionName 0.6.2，v2/v3 签名。
+**校验**：`dev.sdlocal`，versionCode 25，versionName 0.6.3，v2/v3 签名。
 
 > 说明：本项目由 DeepSeek（AI）编写，写得不是很好。
